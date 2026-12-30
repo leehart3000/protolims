@@ -22,6 +22,24 @@ It's a server setting rather than a button on the website, so only someone with
 access to the Google Cloud project can lift it: a stolen website session or API
 token can't.
 
+## Answers kept by Cloudflare
+
+While a site is public (`PROTOLIMS_PUBLIC_READ=true`) and locked, Cloudflare may
+keep the API's answers for an hour and give them to other visitors who aren't
+signed in, so that most visits don't wake the API or the database.
+
+- **Visitors who aren't signed in may see answers up to an hour old.** After an
+  import, that means up to an hour after locking it, or until the next deploy of
+  the website.
+- **Signed-in people always see the latest,** and so do scripts using an API
+  token.
+- **Making a public site private doesn't empty the cache,** so redeploy the
+  website once the API is private. Do the same for anything that must disappear
+  at once.
+
+This spares the database from ordinary visits, not from a determined person:
+asking for a different address each time still reaches it.
+
 ## Checking it (read-only)
 
 ```sh

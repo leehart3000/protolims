@@ -3,12 +3,13 @@
 import secrets
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
 from protolims_api.body_limit import LimitRequestBody
+from protolims_api.caching import NOT_KEPT, cache_control
 from protolims_api.config import get_settings
 from protolims_api.db import SessionDep
 from protolims_api.permissions import require_sign_in_when_private
@@ -103,7 +104,8 @@ async def refuse_changes_when_read_only(
     return await call_next(request)
 
 
-# Added last, so it runs first: requests without the proxy key never get further.
+# Added after the check above, so it runs before it: requests without the proxy key never get
+# further.
 @app.middleware("http")
 async def require_proxy_key(request: Request, call_next: RequestResponseEndpoint) -> Response:
     """When a proxy key is set, refuse requests that didn't come through the website."""
@@ -113,6 +115,25 @@ async def require_proxy_key(request: Request, call_next: RequestResponseEndpoint
         if not secrets.compare_digest(sent.encode(), key.get_secret_value().encode()):
             return JSONResponse({"detail": "Forbidden"}, status_code=403)
     return await call_next(request)
+
+
+# Added last, so it is outermost: it marks every answer, refusals by the checks above included.
+@app.middleware("http")
+async def say_what_may_be_kept(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    """Say on every answer from the API whether it may be kept (see caching.py)."""
+    response = await call_next(request)
+    if request.scope["path"].startswith("/api/v1/"):
+        response.headers["Cache-Control"] = cache_control(request, response.status_code)
+    return response
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception) -> Response:
+    """The plain 500 for an unexpected error, marked as not to be kept. It's made outside every
+    middleware, so the one above can't mark it. The error is still raised, and so logged."""
+    return PlainTextResponse(
+        "Internal Server Error", status_code=500, headers={"Cache-Control": NOT_KEPT}
+    )
 
 
 @app.get("/health", tags=["system"])
