@@ -185,6 +185,17 @@ def test_a_sign_in_only_goes_back_to_a_page_on_this_site() -> None:
     assert auth.safe_return_to("/studies?project=P1") == "/studies?project=P1"
 
 
+@pytest.mark.parametrize(("length", "kept"), [(500, True), (501, False)])
+def test_a_sign_in_only_remembers_an_address_of_up_to_500_characters(
+    client: TestClient, length: int, kept: bool
+) -> None:
+    address = "/" + "a" * (length - 1)
+    sent = start_sign_in(client, return_to=address)
+    response = come_back(client, sent, error="access_denied")
+
+    assert response.headers["location"] == (address if kept else "/")
+
+
 def test_a_sign_in_must_come_back_to_the_browser_that_started_it(
     client: TestClient, database: Engine
 ) -> None:

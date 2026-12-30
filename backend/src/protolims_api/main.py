@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
+from protolims_api.body_limit import LimitRequestBody
 from protolims_api.config import get_settings
 from protolims_api.db import SessionDep
 from protolims_api.permissions import require_sign_in_when_private
@@ -28,8 +29,9 @@ from protolims_api.routers import (
 
 PROXY_KEY_HEADER = "X-ProtoLIMS-Proxy-Key"
 
-# Health checks stay open, so deploys can check the API directly.
-OPEN_PATHS = frozenset({"/health", "/health/db"})
+# Stays open so deploys can check the new API is running: it doesn't use the database. They
+# check the database through the website, which sends the key.
+OPEN_PATHS = frozenset({"/health"})
 
 app = FastAPI(
     title="ProtoLIMS API",
@@ -83,6 +85,12 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(tokens.router, prefix="/api/v1")
 app.include_router(members.router, prefix="/api/v1", dependencies=private)
 app.include_router(users.router, prefix="/api/v1", dependencies=private)
+
+
+# Added first, so it runs last, after the two checks below. It has to be inside them: they
+# read the body in a task group, which would wrap the refusal raised while reading it, and
+# FastAPI would answer 400 rather than 413.
+app.add_middleware(LimitRequestBody)
 
 
 @app.middleware("http")

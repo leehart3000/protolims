@@ -47,6 +47,8 @@ UNCHECKED_REPLY = "ORCID's reply couldn't be checked, so you haven't been signed
 # issued and when it expires. Without it, a clock a few seconds behind ORCID's makes a token
 # look "not yet valid", and the sign-in fails.
 CLOCK_LEEWAY = timedelta(minutes=2)
+# The longest address a sign-in remembers. Anyone can start one, and it's stored until then.
+MAX_RETURN_TO = 500
 
 # Why a sign-in was refused goes to the server's log (never to the browser), for diagnosis.
 logger = logging.getLogger(__name__)
@@ -71,8 +73,11 @@ class Me(BaseModel):
 
 
 def safe_return_to(value: str | None) -> str:
-    """Only go back to a page on this site: a path starting with a single slash."""
-    if value and value.startswith("/") and not value.startswith(("//", "/\\")):
+    """Only go back to a page on this site: a path starting with a single slash, and not
+    too long."""
+    if not value or len(value) > MAX_RETURN_TO:
+        return "/"
+    if value.startswith("/") and not value.startswith(("//", "/\\")):
         return value
     return "/"
 

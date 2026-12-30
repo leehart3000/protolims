@@ -4,17 +4,18 @@ The rules are in the endpoint's description, which the API docs show.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.routing import APIRoute
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from protolims_api.audit import record_event
 from protolims_api.config import get_settings
-from protolims_api.db import SessionDep
+from protolims_api.db import SessionDep, session_factory
 from protolims_api.models import (
     Assay,
     AssaySample,
@@ -25,7 +26,13 @@ from protolims_api.models import (
     Study,
     Subject,
 )
-from protolims_api.permissions import ActorDep, require_study_role
+from protolims_api.permissions import (
+    SESSION_COOKIE,
+    ActorDep,
+    get_actor,
+    refuse,
+    require_study_role,
+)
 from protolims_api.read_only import read_only_refusal
 from protolims_api.routers.studies import get_study_or_404
 from protolims_api.schemas.importing import (
@@ -41,7 +48,34 @@ from protolims_api.schemas.importing import (
     SubjectImport,
 )
 
-router = APIRouter(tags=["import"])
+
+class SignedInFirstRoute(APIRoute):
+    """A route that answers 401 to anyone who isn't signed in before reading the body.
+
+    FastAPI reads and parses the body before any dependency runs, so the usual checks come
+    too late to spare the API that work. They still run afterwards, to check the role.
+    """
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handle = super().get_route_handler()
+
+        async def check_then_handle(request: Request) -> Response:
+            # A session of its own, closed before the body arrives, so that a slow upload
+            # doesn't hold a database connection.
+            async with session_factory() as session:
+                actor = await get_actor(
+                    session,
+                    request.cookies.get(SESSION_COOKIE),
+                    request.headers.get("authorization"),
+                )
+            if actor.user is None:
+                raise refuse(actor)
+            return await handle(request)
+
+        return check_then_handle
+
+
+router = APIRouter(tags=["import"], route_class=SignedInFirstRoute)
 
 # Where a reference leads: an existing record's ID, or the name (or, for a data file, the
 # location) of a record this import creates.
@@ -794,8 +828,8 @@ async def import_records(
       problem found.
     - **Dry run:** `dry_run` must be given. With `true`, everything is checked and the reply says
       what would happen, but nothing is saved. Do a dry run first.
-    - **Limits:** at most 5,000 records and links per request; send bigger studies in batches.
-      An import never creates projects or studies.
+    - **Limits:** at most 5,000 records and links, and 5 MB, per request; send bigger studies
+      in batches. An import never creates projects or studies.
     - **Who can import:** the study's editors and admins.
     - **Audit trail:** each new record and link is recorded as made by whoever imported it,
       and each new record's audit entry names the import's `source`.
