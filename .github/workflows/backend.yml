@@ -148,11 +148,14 @@ jobs:
             --quiet
 
       # The database is checked through the website, which sends the proxy key: the deployer has
-      # no access to it. Staging is behind Cloudflare Access.
+      # no access to it. Staging is behind Cloudflare Access. The "check" parameter is new each
+      # time, so that the answer isn't one Cloudflare kept earlier.
       - name: Smoke test
         env:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           # check NAME URL [curl options]: must answer 200, allowing for a slow first answer.
           check() {
@@ -176,6 +179,6 @@ jobs:
           URL="$(gcloud run services describe protolims-api-staging \
             --region="$REGION" --format='value(status.url)')"
           check "API health" "$URL/health"
-          check "database" "https://staging.protolims.org/api/v1/projects?limit=1" \
+          check "database" "https://staging.protolims.org/api/v1/projects?limit=1&check=api-$RUN_ID-$RUN_ATTEMPT" \
             --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
             --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
