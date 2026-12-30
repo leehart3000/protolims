@@ -94,6 +94,7 @@ jobs:
               /work/restored.dump
 
       - name: Read every table
+        id: read
         run: |
           set -euo pipefail
           docker run --rm --network=host -e PGPASSWORD=restore postgres:18-alpine \
@@ -101,7 +102,21 @@ jobs:
               -c "SELECT version_num FROM alembic_version" \
               -c "SELECT table_name, (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM public.%I', table_name), false, true, '')))[1]::text AS row_count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name"
 
+      # By now tonight's backup is made, uploaded and proven to restore. What's left only checks
+      # that newer migrations would apply to it. That needs uv, which is downloaded from the
+      # internet, so try twice: setup-uv doesn't try again itself when the server answers with an
+      # error (as on 25 December 2026, with a 503).
       - name: Set up uv
+        id: uv
+        continue-on-error: true
+        uses: astral-sh/setup-uv@v10.3.2
+
+      - name: Wait before trying uv again
+        if: steps.uv.outcome == 'failure'
+        run: sleep 120
+
+      - name: Set up uv (second try)
+        if: steps.uv.outcome == 'failure'
         uses: astral-sh/setup-uv@v10.3.2
 
       - name: Upgrade the restored database to the latest migration
@@ -109,3 +124,14 @@ jobs:
         env:
           PROTOLIMS_DATABASE_URL: postgresql+psycopg://restore:restore@localhost:5432/restore_check
         run: uv run --locked alembic upgrade head
+
+      - name: Say whether the backup itself is safe
+        if: failure()
+        env:
+          RESTORED: ${{ steps.read.outcome }}
+        run: |
+          if [ "$RESTORED" = success ]; then
+            echo "::error title=The backup is safe::$DUMP_NAME was uploaded and restored. Only the migration check after it failed."
+          else
+            echo "::error title=No proven backup::This run stopped before a backup was uploaded, restored and read."
+          fi
