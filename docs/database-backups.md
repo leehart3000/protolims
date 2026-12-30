@@ -17,8 +17,12 @@ run by hand from the Actions page). It:
 5. Downloads the uploaded copy, restores it into a temporary Postgres in the
    runner, counts the rows in every table, and runs `alembic upgrade head` on it.
 
-If any step fails, GitHub emails you. The row counts are in the "Read every
-table" step's log.
+If any step fails, GitHub emails you. Open the run: an error titled "The backup is
+safe" means that the night's backup was uploaded and restored, and only the
+migration check after it failed. "No proven backup" means that it stopped before
+that: run the workflow by hand from the Actions page.
+
+The row counts are in the "Read every table" step's log.
 
 ## Where backups are kept
 
