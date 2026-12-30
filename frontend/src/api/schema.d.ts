@@ -694,8 +694,8 @@ export interface paths {
          *       problem found.
          *     - **Dry run:** `dry_run` must be given. With `true`, everything is checked and the reply says
          *       what would happen, but nothing is saved. Do a dry run first.
-         *     - **Limits:** at most 5,000 records and links per request; send bigger studies in batches.
-         *       An import never creates projects or studies.
+         *     - **Limits:** at most 5,000 records and links, and 5 MB, per request; send bigger studies
+         *       in batches. An import never creates projects or studies.
          *     - **Who can import:** the study's editors and admins.
          *     - **Audit trail:** each new record and link is recorded as made by whoever imported it,
          *       and each new record's audit entry names the import's `source`.

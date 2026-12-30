@@ -28,9 +28,13 @@ def test_requests_need_the_proxy_key_when_one_is_set(client: TestClient, proxy_k
 
 
 @pytest.mark.usefixtures("proxy_key")
-def test_health_checks_do_not_need_the_proxy_key(client: TestClient) -> None:
+def test_the_health_check_does_not_need_the_proxy_key(client: TestClient) -> None:
     assert client.get("/health").status_code == 200
-    assert client.get("/health/db").status_code == 200
+
+
+def test_the_database_health_check_needs_the_proxy_key(client: TestClient, proxy_key: str) -> None:
+    assert client.get("/health/db").status_code == 403
+    assert client.get("/health/db", headers={PROXY_KEY_HEADER: proxy_key}).status_code == 200
 
 
 def test_cloud_run_services_must_have_a_proxy_key(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -275,8 +275,9 @@ which of them it couldn't fetch. Paths are relative to `backend`.
 - A reference can point to a record in the same request or one already in the
   study, and records can be listed in any order.
 - Times must include a time zone, for example `"2026-10-01T09:00:00Z"`.
-- At most **5,000 records and links** per request. Send bigger studies in
-  batches, for example subjects and samples first, then assays and files.
+- At most **5,000 records and links**, and **5 MB**, per request. Send bigger
+  studies in batches, for example subjects and samples first, then assays and
+  files.
 
 ## How records are matched
 
@@ -364,6 +365,8 @@ Nothing is saved, and the reply (status 422) lists every problem:
   }
 }
 ```
+
+A request over 5 MB is refused with status 413 before any of it is checked.
 
 Fix the problems and do another dry run. A request with a missing or wrongly
 typed field (such as no `dry_run`) is refused in the same way, with FastAPI's

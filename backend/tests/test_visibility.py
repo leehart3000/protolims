@@ -74,7 +74,7 @@ def test_a_private_instance_needs_signing_in_for_everything_but_signing_in(
         assert response.status_code == 401, (method, url)
     assert audit_count(database) == events_before
 
-    # Signing in, and finding out whether you are, stay open, as do the health checks.
+    # Signing in, and finding out whether you are, stay open, as does /health.
     assert anonymous.get(f"{API}/auth/me").json() == {
         "user": None,
         "site_admin": False,

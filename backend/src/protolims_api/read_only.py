@@ -16,12 +16,15 @@ READ_ONLY_MESSAGE = "This site is read-only at the moment, so nothing can be cha
 # Requests that only read.
 READING = frozenset({"GET", "HEAD", "OPTIONS"})
 
+# The import's path, which also has its own limit on size (see body_limit.py).
+IMPORT_PATH = re.compile(r"/api/v1/projects/[^/]+/studies/[^/]+/import")
+
 # Other requests allowed while it's on, as (method, path pattern).
 ALLOWED = (
     ("POST", re.compile(r"/api/v1/auth/logout")),
     ("DELETE", re.compile(r"/api/v1/auth/me/tokens/[^/]+")),
     # The import itself refuses anything but a dry run (see routers/importing.py).
-    ("POST", re.compile(r"/api/v1/projects/[^/]+/studies/[^/]+/import")),
+    ("POST", IMPORT_PATH),
 )
 
 
