@@ -225,8 +225,8 @@ function Members({ place, adminLocked }: { place: Place; adminLocked?: string })
   // What the last change did, so there's evidence of it.
   const [notice, setNotice] = useState('')
   const change = useMutation({
-    mutationFn: ({ orcidId, role }: { orcidId: string; role: Role | null; who: string }) =>
-      changeRole(place, orcidId, role),
+    mutationFn: (to: { orcidId: string; role: Role | null; who: string }) =>
+      changeRole(place, to.orcidId, to.role),
     onMutate: () => {
       setNotice('')
     },
