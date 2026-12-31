@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # marked Secure when it starts with https://. Locally, open the site at this address.
     public_url: str = "http://127.0.0.1:5173"
 
-    # Signing in with ORCID. Locally, the ORCID sandbox; on staging and production,
+    # Signing in with ORCID. Locally and on staging, the ORCID sandbox; on production,
     # https://orcid.org. Sign-in is off until a client ID and secret are set.
     orcid_base_url: str = "https://sandbox.orcid.org"
     orcid_client_id: str | None = None
