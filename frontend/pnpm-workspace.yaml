@@ -8,3 +8,10 @@ allowBuilds:
 peerDependencyRules:
   allowedVersions:
     openapi-typescript>typescript: '6'
+
+# Security fixes that the tools using these packages don't ask for yet: Wrangler's Miniflare
+# (ws) and openapi-typescript (js-yaml). Neither package is part of the website. Remove each
+# one once its tool asks for a fixed version itself.
+overrides:
+  'js-yaml@>=4 <4.3.3': ^4.3.3
+  'ws@>=8 <8.23.4': ^8.23.4
