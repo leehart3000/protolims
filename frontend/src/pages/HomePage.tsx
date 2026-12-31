@@ -74,12 +74,15 @@ const KINDS: {
 
 // A card linking to one kind of record's page, with how many there are, as in "213 Subjects".
 // On narrow screens the name may go on a line of its own, but never splits, and every card in
-// a row stays the same height. Until the count arrives (or if it can't be loaded), a dash
-// stands in for it.
+// a row stays the same height. Until the count arrives, a grey bar stands in for it. If it can't
+// be loaded, the card has only its name: the list it links to explains the problem.
 function KindCard({ kind }: { kind: (typeof KINDS)[number] }) {
   const { label, one, to, icon: Icon, queryKey, count } = kind
   // Under the kind's own key, so saving a record of this kind refreshes the count too.
   const query = useQuery({ queryKey: [queryKey, { count: true }], queryFn: count })
+  const total = query.data?.total
+  // Counts past failures, so the bar doesn't come back while a failed count is tried again.
+  const failed = total === undefined && query.errorUpdateCount > 0
 
   return (
     <li className="flex">
@@ -89,10 +92,17 @@ function KindCard({ kind }: { kind: (typeof KINDS)[number] }) {
       >
         <Icon aria-hidden="true" className="size-6 shrink-0 text-primary" />
         <span>
-          <span className="whitespace-nowrap tabular-nums">
-            {query.data === undefined ? '–' : query.data.total.toLocaleString('en-GB')}
-          </span>{' '}
-          <span className="whitespace-nowrap">{query.data?.total === 1 ? one : label}</span>
+          {total !== undefined && (
+            <span className="whitespace-nowrap tabular-nums">{total.toLocaleString('en-GB')}</span>
+          )}
+          {/* Two digits wide and as tall as one, so it can't be taken for a dash. */}
+          {total === undefined && !failed && (
+            <span
+              aria-hidden="true"
+              className="inline-block h-[0.7em] w-[2ch] rounded-sm bg-line tabular-nums motion-safe:animate-pulse"
+            />
+          )}{' '}
+          <span className="whitespace-nowrap">{total === 1 ? one : label}</span>
         </span>
       </Link>
     </li>

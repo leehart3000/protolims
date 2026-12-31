@@ -1,18 +1,17 @@
 // The site's icons, chosen once (from Lucide) and used everywhere, so each kind of record and
 // action always looks the same.
 export {
+  Boxes as SampleIcon,
   CirclePlus as NewIcon,
   ClipboardList as StudyIcon,
-  Egg as SubjectIcon,
+  Dna as SubjectIcon,
   ExternalLink as ExternalIcon,
-  FileChartColumn as DataFileIcon,
-  Folders as ProjectIcon,
+  FileSpreadsheet as DataFileIcon,
+  FolderKanban as ProjectIcon,
   KeyRound as TokenIcon,
   Lock as ReadOnlyIcon,
   LogIn as SignInIcon,
-  Microscope as AssayIcon,
   PencilLine as EditIcon,
-  Pipette as SampleIcon,
   Save as SaveIcon,
   ShieldCheck as SiteAdminIcon,
   SquareMenu as DetailsIcon,
@@ -21,4 +20,5 @@ export {
   UserRoundPlus as AddPersonIcon,
   UserRoundX as RemovePersonIcon,
   UsersRound as MembersIcon,
+  Workflow as AssayIcon,
 } from 'lucide-react'

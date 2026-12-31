@@ -76,22 +76,32 @@ All three fonts are under the SIL Open Font License.
 ## Icons
 
 Icons come from [Lucide](https://lucide.dev) (ISC licence), in its default line
-style. They mark **actions**, not kinds of record: a picture can't cover every
-kind of subject or sample, but it can say "new", "edit" or "open".
+style. Each one is chosen once, in `frontend/src/icons.ts`, and used everywhere,
+so a kind of record or an action always looks the same. To change one, change it
+there.
+
+| Kind of record | Icon |
+| --- | --- |
+| Project | `FolderKanban` |
+| Study | `ClipboardList` |
+| Subject | `Dna` |
+| Sample | `Boxes` |
+| Assay | `Workflow` |
+| Data file | `FileSpreadsheet` |
+| Users and members | `UsersRound` |
+
+A subject may be a person, an animal or a cell line, and a sample may be tissue,
+RNA or a pool, so these icons suggest the kind of record rather than picture one.
 
 | Action | Icon | Where |
 | --- | --- | --- |
-| Create | `SquarePlus` | New … buttons (`NewButton`), Create … buttons |
-| Edit | `SquarePen` | Edit … buttons (`EditButton`) |
+| Create | `CirclePlus` | New … buttons (`NewButton`), Create … buttons |
+| Edit | `PencilLine` | Edit … buttons (`EditButton`) |
 | Save | `Save` | Save changes |
-| Open | `SquareArrowRight` | The end of each clickable table row (`RowArrow`) |
+| Delete | `Trash2` | Delete sections (`DeleteSection`) |
+| Open | `SquareMenu` | The end of each clickable table row (`RowArrow`) |
 
-Icons are 16 px on buttons and 20 px in table rows, in the same colour as their
-text, and on buttons they always appear with words, never on their own. They're
-hidden from screen readers, because the words already say what the button does.
-
-`SectionHeading` can also take an icon, but headings don't use one yet.
-
-Record icons were tried and set aside: `UserRound` and `Fingerprint` were too
-human-centred for subjects, and `TestTube`, `TestTubeDiagonal` (unfortunate
-shape) and `TestTubes` (plural) didn't suit samples.
+Icons appear with words and are hidden from screen readers, because the words
+already say what they mean. On phones, the main links and the table rows' Details
+buttons show only the icon, to save space; the main links keep their names for
+screen readers.
