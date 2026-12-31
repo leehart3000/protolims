@@ -132,14 +132,16 @@ jobs:
       # The deployer can't change access settings, and doesn't need to.
       # --update-env-vars (not --set-env-vars) keeps settings made by hand, such as the
       # read-only lock (PROTOLIMS_READ_ONLY, see docs/read-only.md), across deploys.
+      # Staging signs in with ORCID's sandbox, which has its own accounts, client and secret, so
+      # nothing here can sign anyone in to production. Its site administrator is a sandbox iD.
       - name: Deploy to Cloud Run
         run: |
           gcloud run deploy protolims-api-staging \
             --image="$IMAGE" \
             --region="$REGION" \
             --service-account=protolims-api-staging@protolims.iam.gserviceaccount.com \
-            --set-secrets=PROTOLIMS_DATABASE_URL=staging-database-url:latest,PROTOLIMS_PROXY_KEY=staging-proxy-key:latest,PROTOLIMS_ORCID_CLIENT_SECRET=orcid-client-secret:latest \
-            --update-env-vars=PROTOLIMS_PUBLIC_URL=https://staging.protolims.org,PROTOLIMS_ORCID_BASE_URL=https://orcid.org,PROTOLIMS_ORCID_CLIENT_ID=APP-NXYFXJL2RT3PVERJ,PROTOLIMS_SITE_ADMINS=0000-0002-6473-0964,PROTOLIMS_PUBLIC_READ=true \
+            --set-secrets=PROTOLIMS_DATABASE_URL=staging-database-url:latest,PROTOLIMS_PROXY_KEY=staging-proxy-key:latest,PROTOLIMS_ORCID_CLIENT_SECRET=staging-orcid-client-secret:latest \
+            --update-env-vars=PROTOLIMS_PUBLIC_URL=https://staging.protolims.org,PROTOLIMS_ORCID_BASE_URL=https://sandbox.orcid.org,PROTOLIMS_ORCID_CLIENT_ID=APP-JU6A7F6SEJ3NDKNP,PROTOLIMS_SITE_ADMINS=0009-0009-7608-4486,PROTOLIMS_PUBLIC_READ=true \
             --port=8080 \
             --cpu=1 \
             --memory=512Mi \
