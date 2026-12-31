@@ -1,8 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TestProviders } from '../test/TestProviders'
 import HomePage from './HomePage'
+
+// The grey bar that stands in for a count while it loads.
+const BAR = '[class*="animate-pulse"]'
 
 const TOTALS: Record<string, number> = {
   '/api/v1/projects': 2,
@@ -66,12 +69,37 @@ describe('HomePage', () => {
     }
   })
 
-  it('shows a dash for a count that could not be loaded', async () => {
+  it('shows a grey bar on each card until its count arrives', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    )
+    renderPage()
+
+    const cards = screen.getAllByRole('link')
+    expect(cards.map((card) => card.textContent.trim())).toEqual([
+      'Projects',
+      'Studies',
+      'Subjects',
+      'Samples',
+      'Assays',
+      'Data files',
+    ])
+    for (const card of cards) {
+      expect(card.querySelector(BAR)).toBeInTheDocument()
+    }
+  })
+
+  it('shows only the name, with no bar, for a count that could not be loaded', async () => {
     stubLists(['/api/v1/samples'])
     renderPage()
 
     expect(await screen.findByRole('link', { name: '2 Projects' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: '0 Data files' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '– Samples' })).toHaveAttribute('href', '/samples')
+    const samples = screen.getByRole('link', { name: 'Samples' })
+    expect(samples).toHaveAttribute('href', '/samples')
+    await waitFor(() => {
+      expect(samples.querySelector(BAR)).not.toBeInTheDocument()
+    })
   })
 })

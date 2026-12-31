@@ -52,7 +52,8 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
 
-    await user.click(screen.getByRole('link', { name: 'Projects' }))
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    await user.click(within(nav).getByRole('link', { name: 'Projects' }))
 
     expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument()
   })
@@ -61,7 +62,8 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
 
-    await user.click(screen.getByRole('link', { name: 'Studies' }))
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    await user.click(within(nav).getByRole('link', { name: 'Studies' }))
 
     expect(screen.getByRole('heading', { name: 'Studies' })).toBeInTheDocument()
   })
