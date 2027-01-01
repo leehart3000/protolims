@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { SITE, siteDetailsApply } from '../site'
+import App from '../App'
+import { siteDetails } from '../site'
+import protolims from '../sites/protolims.org'
 import { nobody } from '../test/people'
+import { buildWith } from '../test/sites'
 import { TestProviders } from '../test/TestProviders'
 import AboutPage from './AboutPage'
 import PrivacyPage from './PrivacyPage'
@@ -22,6 +25,11 @@ function visitFrom(address: string) {
   vi.stubGlobal('location', new URL(address))
 }
 
+// As the website is built for protolims.org, unless a test says otherwise.
+beforeEach(() => {
+  buildWith(protolims)
+})
+
 describe("where the site's details apply", () => {
   it.each([
     'https://protolims.org/privacy',
@@ -29,7 +37,7 @@ describe("where the site's details apply", () => {
     'http://localhost:5173/privacy',
     'http://127.0.0.1:5173/privacy',
   ])('is at %s', (address) => {
-    expect(siteDetailsApply(address)).toBe(true)
+    expect(siteDetails(address)).toEqual(protolims)
   })
 
   it.each([
@@ -41,7 +49,7 @@ describe("where the site's details apply", () => {
     'http://copy.localhost:5173',
     'http://127.0.0.1.example.com',
   ])("isn't at %s", (address) => {
-    expect(siteDetailsApply(address)).toBe(false)
+    expect(siteDetails(address)).toBeNull()
   })
 })
 
@@ -53,14 +61,14 @@ describe('a copy of the site at another address', () => {
     const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
     const shown = `${text(container)} ${links.join(' ')}`
     for (const ours of [
-      SITE.operator,
-      SITE.operatorDetail,
-      SITE.contactEmail,
+      protolims.operator,
+      protolims.operatorDetail,
+      protolims.contactEmail,
       'mailto:',
       'Gmail',
       'Neon',
       'ico.org.uk',
-      SITE.privacyUpdated,
+      protolims.privacyUpdated,
     ]) {
       expect(shown).not.toContain(ours)
     }
@@ -78,10 +86,12 @@ describe('a copy of the site at another address', () => {
     )
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'frontend/src/site.ts (opens in a new tab)' }),
+      screen.getByRole('link', {
+        name: 'the guide to running your own site (opens in a new tab)',
+      }),
     ).toHaveAttribute(
       'href',
-      'https://github.com/leehart3000/protolims/blob/main/frontend/src/site.ts',
+      'https://github.com/leehart3000/protolims/blob/main/docs/your-own-site.md',
     )
   })
 
@@ -99,14 +109,70 @@ describe('a copy of the site at another address', () => {
   })
 })
 
+describe('a website built with no details', () => {
+  beforeEach(() => {
+    buildWith(null)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    )
+  })
+
+  it.each(['/about', '/privacy'])(
+    'shows nothing of ours at %s, even at protolims.org, and links to the source',
+    (path) => {
+      visitFrom(`https://protolims.org${path}`)
+      const { container } = render(
+        <TestProviders route={path} me={nobody}>
+          <App />
+        </TestProviders>,
+      )
+
+      const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+      const shown = `${text(container)} ${links.join(' ')}`
+      for (const ours of [
+        protolims.operator,
+        'protolims.org',
+        'mailto:',
+        'Gmail',
+        'Neon',
+        'ico.org.uk',
+        'National Cancer Institute',
+        'international transfers',
+        protolims.privacyUpdated,
+      ]) {
+        expect(shown).not.toContain(ours)
+      }
+      expect(
+        screen.getByRole('link', { name: 'free software (opens in a new tab)' }),
+      ).toHaveAttribute('href', 'https://github.com/leehart3000/protolims')
+    },
+  )
+})
+
+describe("a site's own source code", () => {
+  it("is what the About page links to, while the footer links to ProtoLIMS's", () => {
+    buildWith({ ...protolims, sourceUrl: 'https://example.org/changed-copy' })
+    show('about')
+
+    expect(screen.getByRole('link', { name: 'source code (opens in a new tab)' })).toHaveAttribute(
+      'href',
+      'https://example.org/changed-copy',
+    )
+  })
+})
+
 describe('the privacy notice', () => {
-  const { openResearchData, sessionDays } = SITE
-  afterEach(() => {
-    Object.assign(SITE, { openResearchData, sessionDays })
+  it('leaves out what a site says it has none of', () => {
+    buildWith({ ...protolims, internationalTransfers: null, hostsOwnRecords: null })
+    const shown = text(show('privacy').container)
+
+    expect(shown).not.toContain('international transfers')
+    expect(shown).not.toContain('Cloudflare also keeps some records')
   })
 
   it("takes how long a session lasts from the site's settings", () => {
-    SITE.sessionDays = 30
+    buildWith({ ...protolims, sessionDays: 30 })
     const shown = text(show('privacy').container)
 
     expect(shown).toContain('your session, lasting up to 30 days.')
@@ -129,6 +195,8 @@ describe('the privacy notice', () => {
     'API tokens: until you revoke them. Otherwise they stop working on the date you chose, and are deleted the first time anyone signs in more than 30 days after that.',
     'Emails: up to a year after the matter is settled.',
     'Backups: up to 37 days.',
+    "Where data leaves the country, it's under those providers' published safeguards for international transfers.",
+    "The data was published openly by the US National Cancer Institute's Genomic Data Commons and Proteomic Data Commons, which had removed names and other identifying details first.",
     'You can object at any time to how your personal data is used here.',
     "You can also ask to see the personal data held about you, have it corrected or deleted, or have its use limited while a question about it is settled. Email privacy@protolims.org. You'll have an answer within a month.",
     'your name stays attached to the changes you made',
@@ -167,7 +235,7 @@ describe('the privacy notice', () => {
     expect(text(container)).toContain(wording)
     unmount()
 
-    SITE.openResearchData = false
+    buildWith({ ...protolims, researchData: null })
     expect(text(show('privacy').container)).not.toContain(wording)
   })
 

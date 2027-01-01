@@ -198,7 +198,7 @@ export default function EditSamplePage() {
   if (query.data === null) {
     return (
       <>
-        <PageTitle>Sample not found</PageTitle>
+        <PageTitle notFound>Sample not found</PageTitle>
         <p className="mt-3 text-muted">There is no sample at this address.</p>
       </>
     )

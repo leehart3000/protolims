@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import protolims from '../sites/protolims.org'
 import { nobody, siteAdmin } from '../test/people'
+import { buildWith } from '../test/sites'
 import { TestProviders } from '../test/TestProviders'
 import AboutPage from './AboutPage'
 import PrivacyPage from './PrivacyPage'
@@ -58,6 +60,7 @@ describe('AboutPage', () => {
 
 describe('PrivacyPage', () => {
   it("names who runs the site and who processes data for it, from the site's settings", () => {
+    buildWith(protolims)
     render(
       <TestProviders>
         <PrivacyPage />

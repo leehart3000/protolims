@@ -11,6 +11,8 @@ import {
   fetchProjectPage,
 } from '../api/queries'
 import { AssayIcon, DataFileIcon, ProjectIcon, SampleIcon, StudyIcon, SubjectIcon } from '../icons'
+import { HOME_TITLE } from '../titles'
+import { useDocumentTitle } from '../useDocumentTitle'
 
 // Each kind of record (named for one of them too, as in "1 Assay"), with how to count the ones
 // someone can see: the total from a one-item page of its list.
@@ -110,6 +112,7 @@ function KindCard({ kind }: { kind: (typeof KINDS)[number] }) {
 }
 
 export default function HomePage() {
+  useDocumentTitle(HOME_TITLE)
   return (
     <>
       <h1 className="font-brand text-2xl tracking-tight sm:text-3xl">

@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 import { ExternalLink } from '../components/ExternalLink'
 import { PageTitle } from '../components/PageTitle'
-import { SITE, siteDetailsApply } from '../site'
+import { builtSite, siteDetails, SOFTWARE_REPO } from '../site'
 import { textLink } from '../styles'
 import { useMe } from '../useMe'
 
@@ -25,8 +25,11 @@ function HowItsUsed() {
   )
 }
 
-// What ProtoLIMS is, and about this site. Who runs it comes from site.ts.
+// What ProtoLIMS is, and about this site. Who runs it comes from the site's details (site.ts).
 export default function AboutPage() {
+  const site = siteDetails()
+  // The link to the source is the build's own, wherever it's served.
+  const sourceUrl = builtSite()?.sourceUrl ?? SOFTWARE_REPO
   return (
     <>
       <PageTitle>About ProtoLIMS</PageTitle>
@@ -49,15 +52,15 @@ export default function AboutPage() {
           <ExternalLink href="https://www.gnu.org/licenses/agpl-3.0.html">
             GNU Affero General Public License v3.0
           </ExternalLink>
-          . This site's <ExternalLink href={SITE.sourceUrl}>source code</ExternalLink> is available,
-          and its API is described at <ExternalLink href="/api/docs">/api/docs</ExternalLink>.
+          . This site's <ExternalLink href={sourceUrl}>source code</ExternalLink> is available, and
+          its API is described at <ExternalLink href="/api/docs">/api/docs</ExternalLink>.
         </p>
         <p>
-          {siteDetailsApply() ? (
+          {site ? (
             <>
-              This site is run by {SITE.operator}, {SITE.operatorDetail}. Contact:{' '}
-              <a href={`mailto:${SITE.contactEmail}`} className={textLink}>
-                {SITE.contactEmail}
+              This site is run by {site.operator}, {site.operatorDetail}. Contact:{' '}
+              <a href={`mailto:${site.contactEmail}`} className={textLink}>
+                {site.contactEmail}
               </a>
               .
             </>

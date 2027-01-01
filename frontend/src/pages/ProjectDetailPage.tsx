@@ -186,7 +186,7 @@ function ProjectContent({ code }: { code: string }) {
   if (query.data === null) {
     return (
       <>
-        <PageTitle>Project not found</PageTitle>
+        <PageTitle notFound>Project not found</PageTitle>
         <p className="mt-3 text-muted">
           There is no project with the code <span className="font-mono">{code}</span>.
         </p>

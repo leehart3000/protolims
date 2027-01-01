@@ -145,7 +145,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
+        env:
+          # Whose details the About and Privacy pages show (see docs/your-own-site.md).
+          VITE_SITE: protolims.org
         run: pnpm build
+
+      # So that a lost VITE_SITE can't quietly remove the privacy notice.
+      - name: Check the build is for protolims.org
+        run: |
+          if ! grep -q 'property="og:image" content="https://protolims.org/' dist/index.html; then
+            echo "::error::dist/index.html has no og:image for https://protolims.org: was VITE_SITE set?"
+            exit 1
+          fi
 
       - name: Deploy to Cloudflare
         env:

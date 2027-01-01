@@ -5,6 +5,7 @@ import AccountMenu from './components/AccountMenu'
 import { EnvironmentBadge } from './components/EnvironmentBadge'
 import { ExternalLink } from './components/ExternalLink'
 import { ReadOnlyBadge } from './components/ReadOnlyBadge'
+import { ResetTitle } from './components/ResetTitle'
 import { ScrollToTop } from './components/ScrollToTop'
 import ThemeToggle from './components/ThemeToggle'
 import {
@@ -16,7 +17,7 @@ import {
   StudyIcon,
   SubjectIcon,
 } from './icons'
-import { SITE } from './site'
+import { SOFTWARE_REPO } from './site'
 import { useMe } from './useMe'
 import AboutPage from './pages/AboutPage'
 import HomePage from './pages/HomePage'
@@ -73,6 +74,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <ResetTitle />
       <ScrollToTop />
       <header className="border-b border-line bg-panel">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:gap-6">
@@ -166,7 +168,7 @@ export default function App() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
           <p>
-            ProtoLIMS is <ExternalLink href={SITE.sourceUrl}>free software</ExternalLink> under the{' '}
+            ProtoLIMS is <ExternalLink href={SOFTWARE_REPO}>free software</ExternalLink> under the{' '}
             <ExternalLink href="https://www.gnu.org/licenses/agpl-3.0.html">
               GNU AGPL v3
             </ExternalLink>
