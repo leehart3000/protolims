@@ -120,14 +120,29 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
-          for path in / "/api/v1/projects?check=web-$RUN_ID-$RUN_ATTEMPT"; do
-            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-              --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
-              --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
-              "https://staging.protolims.org$path")"
-            echo "$path: $status"
-            if [ "$status" != 200 ]; then
-              echo "::error::Expected 200 from $path, got $status"
-              exit 1
-            fi
-          done
+          # check PATH STATUS: a new deploy can take a few seconds to reach everywhere.
+          check() {
+            path="$1" expected="$2"
+            for attempt in 1 2 3 4 5; do
+              status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                --max-time 20 \
+                --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+                --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+                "https://staging.protolims.org$path")" || status="$status, incomplete"
+              echo "$path, try $attempt: $status"
+              if [ "$status" = "$expected" ]; then
+                return
+              fi
+              if [ "$attempt" != 5 ]; then
+                sleep 5
+              fi
+            done
+            echo "::error::Expected $expected from $path, got $status"
+            exit 1
+          }
+
+          check / 200
+          check "/api/v1/projects?check=web-$RUN_ID-$RUN_ATTEMPT" 200
+          check /projects 200
+          check /no-such-page 404
+          check /assets/no-such-file.js 404
