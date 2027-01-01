@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from protolims_api.activity import activity_page
 from protolims_api.config import Settings, get_settings
 from protolims_api.db import SessionDep
-from protolims_api.models import AppUser, SignInAttempt, UserSession
+from protolims_api.models import ApiToken, AppUser, SignInAttempt, UserSession
 from protolims_api.permissions import SESSION_COOKIE, ActorDep, hash_token, refuse
 from protolims_api.roles import roles_of_users
 from protolims_api.schemas.common import Page
@@ -49,6 +49,8 @@ UNCHECKED_REPLY = "ORCID's reply couldn't be checked, so you haven't been signed
 CLOCK_LEEWAY = timedelta(minutes=2)
 # The longest address a sign-in remembers. Anyone can start one, and it's stored until then.
 MAX_RETURN_TO = 500
+# How long an expired API token is kept, so that its owner can still see that it has expired.
+EXPIRED_TOKEN_KEPT_DAYS = 30
 
 # Why a sign-in was refused goes to the server's log (never to the browser), for diagnosis.
 logger = logging.getLogger(__name__)
@@ -181,6 +183,24 @@ async def remember_user(session: AsyncSession, subject: str, name: str | None) -
     return user
 
 
+async def clear_expired(session: AsyncSession) -> None:
+    """Delete everyone's old sign-in attempts, expired sessions and long-expired API tokens.
+
+    Nothing that still works is touched. It isn't recorded in the audit trail, as nobody did
+    it. Two of these at once are safe: a row the other has already deleted is passed over.
+    """
+    now = datetime.now(UTC)
+    await session.execute(
+        delete(SignInAttempt).where(
+            SignInAttempt.created_at < now - timedelta(minutes=SIGN_IN_MINUTES)
+        )
+    )
+    await session.execute(delete(UserSession).where(UserSession.expires_at <= now))
+    await session.execute(
+        delete(ApiToken).where(ApiToken.expires_at < now - timedelta(days=EXPIRED_TOKEN_KEPT_DAYS))
+    )
+
+
 @router.get("/orcid/login", response_class=RedirectResponse, status_code=status.HTTP_302_FOUND)
 async def sign_in_with_orcid(
     session: SessionDep,
@@ -192,8 +212,7 @@ async def sign_in_with_orcid(
     settings = orcid_settings()
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
-    cutoff = datetime.now(UTC) - timedelta(minutes=SIGN_IN_MINUTES)
-    await session.execute(delete(SignInAttempt).where(SignInAttempt.created_at < cutoff))
+    await clear_expired(session)
     session.add(
         SignInAttempt(
             state_hash=hash_token(state), nonce=nonce, return_to=safe_return_to(return_to)
@@ -269,6 +288,7 @@ async def orcid_callback(
             expires_at=datetime.now(UTC) + timedelta(days=settings.session_days),
         )
     )
+    await clear_expired(session)
     await session.commit()
     response.set_cookie(
         SESSION_COOKIE,

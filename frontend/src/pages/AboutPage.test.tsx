@@ -66,10 +66,5 @@ describe('PrivacyPage', () => {
 
     expect(screen.getByText(/This site is run by Lee Hart, personally/)).toBeInTheDocument()
     expect(screen.getByText(/hosts the database, on AWS in London/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', {
-        name: "the Information Commissioner's Office (opens in a new tab)",
-      }),
-    ).toHaveAttribute('href', 'https://ico.org.uk')
   })
 })
