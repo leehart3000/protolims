@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -331,6 +332,98 @@ def test_an_expired_session_signs_nobody_in(
         conn.execute(text("UPDATE user_session SET expires_at = now() - interval '1 minute'"))
 
     assert me(client) is None
+
+
+def add_expiring(database: Engine, table: str, name: str, expires_in: str) -> None:
+    """Give someone else a session or an API token that expires the given time from now."""
+    extra_columns, extra_values = (
+        (", name, hint", ", :name, 'plt_'")
+        if table == "api_token"
+        else (
+            "",
+            "",
+        )
+    )
+    with database.begin() as conn:
+        user_id = conn.execute(
+            text(
+                "INSERT INTO app_user (provider, subject) VALUES ('orcid', :subject)"
+                " ON CONFLICT (provider, subject) DO UPDATE SET subject = EXCLUDED.subject"
+                " RETURNING id"
+            ),
+            {"subject": "0000-0001-2345-6789"},
+        ).scalar_one()
+        conn.execute(
+            text(
+                f"INSERT INTO {table} (token_hash, user_id, expires_at{extra_columns})"
+                " VALUES (:name, :user_id, now() + CAST(:expires_in AS interval)"
+                f"{extra_values})"
+            ),
+            {"name": name, "user_id": user_id, "expires_in": expires_in},
+        )
+
+
+def kept(database: Engine, table: str) -> set[str]:
+    with database.connect() as conn:
+        return set(conn.execute(text(f"SELECT token_hash FROM {table}")).scalars())
+
+
+def add_old_and_current(database: Engine) -> None:
+    add_expiring(database, "user_session", "expired", "-1 minute")
+    add_expiring(database, "user_session", "current", "1 minute")
+    add_expiring(database, "api_token", "31 days ago", "-31 days")
+    add_expiring(database, "api_token", "29 days ago", "-29 days")
+    add_expiring(database, "api_token", "current", "1 minute")
+
+
+def test_starting_to_sign_in_deletes_what_has_expired_and_nothing_else(
+    client: TestClient, database: Engine
+) -> None:
+    add_old_and_current(database)
+
+    start_sign_in(client)
+
+    assert kept(database, "user_session") == {"current"}
+    assert kept(database, "api_token") == {"29 days ago", "current"}
+    assert count(database, "audit_event") == 0
+
+
+def test_finishing_a_sign_in_deletes_what_has_expired_and_nothing_else(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, database: Engine
+) -> None:
+    sent = start_sign_in(client)
+    fake_orcid(
+        monkeypatch,
+        lambda: httpx.Response(200, json={"id_token": id_token(sent["nonce"])}),
+    )
+    # Added after the start, so only finishing can have deleted them.
+    add_old_and_current(database)
+
+    assert come_back(client, sent).status_code == 302
+
+    # The one just made is kept too.
+    assert len(kept(database, "user_session")) == 2
+    assert "current" in kept(database, "user_session")
+    assert "expired" not in kept(database, "user_session")
+    assert kept(database, "api_token") == {"29 days ago", "current"}
+    assert me(client)["subject"] == ORCID_ID
+
+
+def test_a_sign_in_succeeds_while_another_is_clearing_up(
+    client: TestClient, database: Engine
+) -> None:
+    add_old_and_current(database)
+
+    with ThreadPoolExecutor(max_workers=1) as pool, database.connect() as other:
+        # Another sign-in has deleted the expired session, but not yet committed.
+        other.execute(text("DELETE FROM user_session WHERE token_hash = 'expired'"))
+        signing_in = pool.submit(start_sign_in, client)
+        with pytest.raises(TimeoutError):
+            signing_in.result(timeout=1)
+        other.commit()
+        assert signing_in.result(timeout=10)["state"]
+
+    assert kept(database, "user_session") == {"current"}
 
 
 def test_sign_in_is_refused_when_orcid_is_not_set_up(

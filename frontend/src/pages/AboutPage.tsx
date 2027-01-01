@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 import { ExternalLink } from '../components/ExternalLink'
 import { PageTitle } from '../components/PageTitle'
-import { SITE } from '../site'
+import { SITE, siteDetailsApply } from '../site'
 import { textLink } from '../styles'
 import { useMe } from '../useMe'
 
@@ -53,11 +53,18 @@ export default function AboutPage() {
           and its API is described at <ExternalLink href="/api/docs">/api/docs</ExternalLink>.
         </p>
         <p>
-          This site is run by {SITE.operator}, {SITE.operatorDetail}. Contact:{' '}
-          <a href={`mailto:${SITE.contactEmail}`} className={textLink}>
-            {SITE.contactEmail}
-          </a>
-          . See also the{' '}
+          {siteDetailsApply() ? (
+            <>
+              This site is run by {SITE.operator}, {SITE.operatorDetail}. Contact:{' '}
+              <a href={`mailto:${SITE.contactEmail}`} className={textLink}>
+                {SITE.contactEmail}
+              </a>
+              .
+            </>
+          ) : (
+            "The people who run this copy of ProtoLIMS haven't said who they are yet."
+          )}{' '}
+          See also the{' '}
           <Link to="/privacy" className={textLink}>
             privacy notice
           </Link>
