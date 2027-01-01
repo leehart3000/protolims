@@ -9,8 +9,12 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    // An address with no file isn't given the website's page with status 200: the Worker answers
+    // it, with 404 if the site has no page there either.
+    "not_found_handling": "none",
+    // The API always goes to the Worker. A file that's missing under /assets/ never does: it's
+    // a plain 404, rather than a web page where a script or style was asked for.
+    "run_worker_first": ["/api/*", "!/assets/*"],
   },
   "vars": {
     "API_ORIGIN": "https://protolims-api-staging-516499981468.europe-west2.run.app",

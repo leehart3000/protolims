@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 
 import AccountMenu from './components/AccountMenu'
@@ -17,6 +18,7 @@ import {
   StudyIcon,
   SubjectIcon,
 } from './icons'
+import { PAGE_ADDRESSES, type PageAddress } from './pageAddresses'
 import { SOFTWARE_REPO } from './site'
 import { useMe } from './useMe'
 import AboutPage from './pages/AboutPage'
@@ -71,6 +73,39 @@ export default function App() {
   const { data: me } = useMe()
   // On a private site (public reading off), nothing can be seen without signing in.
   const mustSignIn = me !== undefined && !me.public_read && me.user === null
+  // The page at each address. The type makes sure none is missing or extra.
+  const pages: Record<PageAddress, ReactNode> = {
+    '/': <HomePage />,
+    '/about': <AboutPage />,
+    '/privacy': <PrivacyPage />,
+    '/projects': <ProjectsPage />,
+    '/projects/new': <NewProjectPage />,
+    '/projects/:code': <ProjectDetailPage />,
+    '/projects/:code/edit': <EditProjectPage />,
+    '/projects/:code/studies/new': <NewStudyPage />,
+    '/projects/:code/studies/:studyCode': <StudyDetailPage />,
+    '/projects/:code/studies/:studyCode/edit': <EditStudyPage />,
+    '/projects/:code/studies/:studyCode/subjects/new': <NewSubjectPage />,
+    '/projects/:code/studies/:studyCode/samples/new': <NewSamplePage />,
+    '/projects/:code/studies/:studyCode/assays/new': <NewAssayPage />,
+    '/projects/:code/studies/:studyCode/data-files/new': <NewDataFilePage />,
+    '/subjects/:subjectId': <SubjectDetailPage />,
+    '/subjects/:subjectId/edit': <EditSubjectPage />,
+    '/samples/:sampleId': <SampleDetailPage />,
+    '/samples/:sampleId/edit': <EditSamplePage />,
+    '/assays/:assayId': <AssayDetailPage />,
+    '/assays/:assayId/edit': <EditAssayPage />,
+    '/data-files/:dataFileId': <DataFileDetailPage />,
+    '/data-files/:dataFileId/edit': <EditDataFilePage />,
+    '/studies': <StudiesPage />,
+    '/studies/new': <NewStudyPage />,
+    '/subjects': <SubjectsPage />,
+    '/samples': <SamplesPage />,
+    '/assays': <AssaysPage />,
+    '/data-files': <DataFilesPage />,
+    '/users': <UsersPage />,
+    '/profile': <ProfilePage />,
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -118,48 +153,9 @@ export default function App() {
           </Routes>
         ) : (
           <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/projects/new" element={<NewProjectPage />} />
-            <Route path="/projects/:code" element={<ProjectDetailPage />} />
-            <Route path="/projects/:code/edit" element={<EditProjectPage />} />
-            <Route path="/projects/:code/studies/new" element={<NewStudyPage />} />
-            <Route path="/projects/:code/studies/:studyCode" element={<StudyDetailPage />} />
-            <Route path="/projects/:code/studies/:studyCode/edit" element={<EditStudyPage />} />
-            <Route
-              path="/projects/:code/studies/:studyCode/subjects/new"
-              element={<NewSubjectPage />}
-            />
-            <Route
-              path="/projects/:code/studies/:studyCode/samples/new"
-              element={<NewSamplePage />}
-            />
-            <Route
-              path="/projects/:code/studies/:studyCode/assays/new"
-              element={<NewAssayPage />}
-            />
-            <Route
-              path="/projects/:code/studies/:studyCode/data-files/new"
-              element={<NewDataFilePage />}
-            />
-            <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
-            <Route path="/subjects/:subjectId/edit" element={<EditSubjectPage />} />
-            <Route path="/samples/:sampleId" element={<SampleDetailPage />} />
-            <Route path="/samples/:sampleId/edit" element={<EditSamplePage />} />
-            <Route path="/assays/:assayId" element={<AssayDetailPage />} />
-            <Route path="/assays/:assayId/edit" element={<EditAssayPage />} />
-            <Route path="/data-files/:dataFileId" element={<DataFileDetailPage />} />
-            <Route path="/data-files/:dataFileId/edit" element={<EditDataFilePage />} />
-            <Route path="/studies" element={<StudiesPage />} />
-            <Route path="/studies/new" element={<NewStudyPage />} />
-            <Route path="/subjects" element={<SubjectsPage />} />
-            <Route path="/samples" element={<SamplesPage />} />
-            <Route path="/assays" element={<AssaysPage />} />
-            <Route path="/data-files" element={<DataFilesPage />} />
-            <Route path="/users" element={<UsersPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            {PAGE_ADDRESSES.map((address) => (
+              <Route key={address} path={address} element={pages[address]} />
+            ))}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         )}

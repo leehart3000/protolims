@@ -49,7 +49,7 @@ afterEach(() => {
 
 describe('isApiPath', () => {
   it.each([
-    ['/api', true],
+    ['/api', false],
     ['/api/v1/projects', true],
     ['/apis', false],
     ['/projects', false],
@@ -226,9 +226,98 @@ describe.each([
   })
 })
 
+describe('addresses that are not the API', () => {
+  const page = () =>
+    new Response('<html>app</html>', {
+      headers: { 'Content-Type': 'text/html', ETag: '"a"', 'X-Frame-Options': 'DENY' },
+    })
+
+  async function open(path: string, init?: RequestInit, answer: () => Response = page) {
+    const api = stubApi()
+    const assets = vi.fn<(request: Request) => Promise<Response>>(() => Promise.resolve(answer()))
+    const env = { API_ORIGIN, ASSETS: { fetch: assets } } as unknown as Env
+    const request = new Request(SITE + path, init) as Parameters<typeof worker.fetch>[0]
+    const response = await worker.fetch(request, env)
+    expect(api).not.toHaveBeenCalled()
+    return { response, assets }
+  }
+
+  it.each([
+    ['/projects', 200],
+    ['/projects/P1/studies/S1', 200],
+    ['/no-such-page', 404],
+    ['/wp-login.php', 404],
+    ['/api', 404],
+  ])('gives the page at %s with status %i', async (path, status) => {
+    const { response } = await open(path)
+
+    expect(response.status).toBe(status)
+    expect(Object.fromEntries(response.headers)).toEqual(Object.fromEntries(page().headers))
+    expect(await response.text()).toBe('<html>app</html>')
+  })
+
+  it.each([
+    ['/projects?q=a', 200],
+    ['/no-such-page?q=a', 404],
+  ])('asks for the home page, whatever the query, for %s', async (path, status) => {
+    const { response, assets } = await open(path)
+
+    expect(response.status).toBe(status)
+    expect(assets).toHaveBeenCalledOnce()
+    expect(assets.mock.calls[0][0].url).toBe(`${SITE}/`)
+  })
+
+  it.each([
+    ['/projects', 200],
+    ['/no-such-page', 404],
+  ])('answers HEAD for %s with status %i', async (path, status) => {
+    const { response, assets } = await open(
+      path,
+      { method: 'HEAD' },
+      () => new Response(null, page()),
+    )
+
+    expect(response.status).toBe(status)
+    expect(response.body).toBeNull()
+    expect(assets.mock.calls[0][0].method).toBe('HEAD')
+  })
+
+  it("passes none of the visitor's headers on", async () => {
+    const { assets } = await open('/no-such-page', {
+      headers: { 'If-None-Match': '"a"', Cookie: 'protolims_session=abc', Accept: 'text/html' },
+    })
+
+    expect([...assets.mock.calls[0][0].headers]).toEqual([])
+  })
+
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])(
+    'refuses %s without asking for a file',
+    async (method) => {
+      const { response, assets } = await open('/projects', { method })
+
+      expect(response.status).toBe(405)
+      expect(response.headers.get('Allow')).toBe('GET, HEAD')
+      expect(response.body).toBeNull()
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+        expect(response.headers.get(name)).toBe(value)
+      }
+      expect(assets).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([304, 500])('passes on an answer of %i, even where there is no page', async (status) => {
+    const answer = new Response(null, { status })
+
+    const { response } = await open('/no-such-page', undefined, () => answer)
+
+    expect(response).toBe(answer)
+  })
+})
+
 describe('wrangler.jsonc', () => {
   interface Bindings {
     version_metadata?: unknown
+    assets?: { not_found_handling?: string; run_worker_first?: string[] }
   }
   const config = ts.parseConfigFileTextToJson('wrangler.jsonc', wranglerFile).config as Bindings & {
     env: { production: Bindings }
@@ -240,6 +329,17 @@ describe('wrangler.jsonc', () => {
     ['production', config.env.production],
   ])('gives the Worker its version ID on %s', (_, environment) => {
     expect(environment.version_metadata).toEqual({ binding: 'CF_VERSION_METADATA' })
+  })
+
+  // Environments do inherit the assets settings, unless they have their own.
+  it.each([
+    ['staging', config],
+    ['production', config.env.production],
+  ])('leaves addresses with no file to the Worker, except assets, on %s', (_, environment) => {
+    const assets = environment.assets ?? config.assets
+
+    expect(assets?.not_found_handling).toBe('none')
+    expect(assets?.run_worker_first).toEqual(['/api/*', '!/assets/*'])
   })
 })
 

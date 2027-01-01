@@ -1,9 +1,15 @@
 /**
  * Cloudflare Worker for the ProtoLIMS website.
  *
- * Static files (the React app) are served directly by Cloudflare. Requests to
- * /api/... are passed through to the ProtoLIMS API on Cloud Run, so the website
- * and the API share one address and no CORS set-up is needed.
+ * Static files (the React app) are served directly by Cloudflare, and so is the
+ * home page. Requests to /api/... are passed through to the ProtoLIMS API on Cloud
+ * Run, so the website and the API share one address and no CORS set-up is needed.
+ *
+ * Every other address with no file comes here too (except under /assets/), and is
+ * given the website's page: with status 200 if the site has a page there, and 404
+ * if not. So opening a page other than the home page uses one of the account's
+ * 100,000 free Worker requests a day, as each API request already does. Moving
+ * between pages within the site doesn't.
  *
  * To wake the API and database less often, Cloudflare may keep answers for visitors who
  * aren't signed in. A request takes one of two routes:
@@ -18,6 +24,8 @@
  * doesn't stop someone who asks for a different address each time.
  */
 
+import { isPageAddress } from '../src/pageAddresses'
+
 export const PROXY_KEY_HEADER = 'X-ProtoLIMS-Proxy-Key'
 
 // The API's session cookie (SESSION_COOKIE in the backend).
@@ -31,7 +39,7 @@ interface WorkerEnv extends Omit<Env, 'CF_VERSION_METADATA'> {
 }
 
 // Security headers for the API's responses (its documentation page included). The website's
-// own files get the same from public/_headers, as Cloudflare serves them without the Worker;
+// own files get the same from public/_headers, including those the Worker asks ASSETS for;
 // the tests check the two match. The policy lets pages run only the site's own scripts.
 export const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy':
@@ -54,7 +62,7 @@ export function withSecurityHeaders(response: Response): Response {
 }
 
 export function isApiPath(pathname: string): boolean {
-  return pathname === '/api' || pathname.startsWith('/api/')
+  return pathname.startsWith('/api/')
 }
 
 // Whether a request may be answered with what was kept for someone else. When in doubt, no:
@@ -129,12 +137,27 @@ function answerFromApi(request: Request, env: WorkerEnv): Promise<Response> {
     : proxyToApi(request, env.API_ORIGIN, env.PROXY_KEY)
 }
 
+// The website's page, for an address with no file of its own.
+async function answerWithPage(request: Request, env: WorkerEnv): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return withSecurityHeaders(new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } }))
+  }
+  const url = new URL(request.url)
+  // "/" rather than "/index.html", which is answered with a redirect. None of the visitor's
+  // headers are sent: with If-None-Match the answer could be a 304, which would hide a 404.
+  const page = await env.ASSETS.fetch(new Request(new URL('/', url), { method: request.method }))
+  if (page.status !== 200 || isPageAddress(url.pathname)) {
+    return page
+  }
+  return new Response(page.body, { status: 404, headers: page.headers })
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (isApiPath(pathname)) {
       return withSecurityHeaders(await answerFromApi(request, env))
     }
-    return env.ASSETS.fetch(request)
+    return answerWithPage(request, env)
   },
 } satisfies ExportedHandler<WorkerEnv>
