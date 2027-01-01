@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+import { linkPreviewTags, loadSite } from './siteBuild.ts'
+
 function git(args: string): string | null {
   try {
     return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] })
@@ -43,8 +45,17 @@ process.env.VITE_APP_COMMIT = build.commit
 // nothing for production (or in CI checks and tests, unless a test sets it).
 process.env.VITE_APP_ENVIRONMENT ??= process.env.CI || process.env.VITEST ? '' : 'Local'
 
+// Whose site this build is: VITE_SITE names a file in src/sites/. Without it, the website names
+// nobody. Tests choose their own details.
+const site = await loadSite(process.env.VITEST ? undefined : process.env.VITE_SITE)
+process.env.VITE_SITE_DETAILS = site ? JSON.stringify(site) : ''
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    { name: 'link-preview', transformIndexHtml: () => linkPreviewTags(site) },
+  ],
   build: {
     // Keep fonts as files of their own, never written into the CSS as data: addresses, which
     // the security policy (public/_headers: font-src 'self') blocks. Vite would otherwise

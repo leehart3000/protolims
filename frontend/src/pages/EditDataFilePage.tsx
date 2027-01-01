@@ -160,7 +160,7 @@ export default function EditDataFilePage() {
   if (query.data === null) {
     return (
       <>
-        <PageTitle>Data file not found</PageTitle>
+        <PageTitle notFound>Data file not found</PageTitle>
         <p className="mt-3 text-muted">There is no data file at this address.</p>
       </>
     )

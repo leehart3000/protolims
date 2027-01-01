@@ -149,7 +149,7 @@ export default function EditAssayPage() {
   if (query.data === null) {
     return (
       <>
-        <PageTitle>Assay not found</PageTitle>
+        <PageTitle notFound>Assay not found</PageTitle>
         <p className="mt-3 text-muted">There is no assay at this address.</p>
       </>
     )

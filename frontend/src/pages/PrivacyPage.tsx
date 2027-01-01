@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 
 import { ExternalLink } from '../components/ExternalLink'
 import { PageTitle } from '../components/PageTitle'
-import { SITE, siteDetailsApply } from '../site'
+import { siteDetails, SOFTWARE_REPO } from '../site'
+import type { SiteDetails } from '../siteDetails'
 import { textLink } from '../styles'
 import { useMe } from '../useMe'
 
@@ -15,10 +16,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Email() {
+function Email({ address }: { address: string }) {
   return (
-    <a href={`mailto:${SITE.contactEmail}`} className={textLink}>
-      {SITE.contactEmail}
+    <a href={`mailto:${address}`} className={textLink}>
+      {address}
     </a>
   )
 }
@@ -38,7 +39,7 @@ function KeptCopies() {
   )
 }
 
-// Shown by a copy of the site whose operators haven't put their own details in site.ts.
+// Shown by a copy of the site built without its operators' own details.
 function NoNotice() {
   return (
     <div className="mt-6 max-w-3xl space-y-4">
@@ -48,25 +49,26 @@ function NoNotice() {
       </p>
       <p>The authors of ProtoLIMS don't run this site, and don't hold its data.</p>
       <p>
-        If you run this site, put your details, and the site's address, in{' '}
-        <ExternalLink href={`${SITE.sourceUrl}/blob/main/frontend/src/site.ts`}>
-          frontend/src/site.ts
-        </ExternalLink>
-        .
+        If you run this site, follow{' '}
+        <ExternalLink href={`${SOFTWARE_REPO}/blob/main/docs/your-own-site.md`}>
+          the guide to running your own site
+        </ExternalLink>{' '}
+        to add your details.
       </p>
     </div>
   )
 }
 
 // The site's privacy notice. What the software keeps is the same everywhere; who runs the site,
-// and where it's hosted, come from site.ts.
-function Notice() {
+// and where it's hosted, come from its details.
+function Notice({ site }: { site: SiteDetails }) {
+  const email = <Email address={site.contactEmail} />
   return (
     <>
       <Section title="Who runs this site">
         <p>
-          This site is run by {SITE.operator}, {SITE.operatorDetail}. {SITE.operator} decides how
-          personal data here is used, and is the data controller. Contact: <Email />.
+          This site is run by {site.operator}, {site.operatorDetail}. {site.operator} decides how
+          personal data here is used, and is the data controller. Contact: {email}.
         </p>
       </Section>
 
@@ -113,33 +115,27 @@ function Notice() {
         </p>
       </Section>
 
-      {SITE.openResearchData && (
+      {site.researchData && (
         <Section title="The research data here">
-          <p>
-            The records here describe samples from people who took part in cancer research. The data
-            was published openly by the US National Cancer Institute's Genomic Data Commons and
-            Proteomic Data Commons, which had removed names and other identifying details first. The
-            site holds codes in place of names, with details such as sex, age at diagnosis and
-            diagnosis.
-          </p>
+          <p>{site.researchData.about}</p>
           <p>
             The site doesn't try to identify anyone, and asks that nobody else does. Each project's
-            page says where its data came from. If you have a question about it, email <Email />.
+            page says where its data came from. If you have a question about it, email {email}.
           </p>
         </Section>
       )}
 
       <Section title="If you email">
         <p>
-          Email to <Email /> is {SITE.emailHandling}. It's used only to deal with what you've
-          written about.
+          Email to {email} is {site.emailHandling}. It's used only to deal with what you've written
+          about.
         </p>
       </Section>
 
       <Section title="Cookies and your browser">
         <p>
           The site sets only two cookies, both needed for signing in: one lasting 10 minutes while
-          ORCID checks who you are, and your session, lasting up to {SITE.sessionDays} days. If you
+          ORCID checks who you are, and your session, lasting up to {site.sessionDays} days. If you
           choose light or dark mode, that choice is saved in your own browser, not sent to the site.
         </p>
       </Section>
@@ -150,7 +146,7 @@ function Notice() {
           Those logs include your IP address, the page asked for, and your browser's description.
         </p>
         <KeptCopies />
-        <p>{SITE.hostsOwnRecords}</p>
+        {site.hostsOwnRecords && <p>{site.hostsOwnRecords}</p>}
       </Section>
 
       <Section title="Why (lawful basis)">
@@ -158,29 +154,24 @@ function Notice() {
         <ul className="list-disc space-y-1 pl-6">
           <li>running the site and keeping it secure;</li>
           <li>keeping an accurate record of changes to scientific data;</li>
-          {SITE.openResearchData && (
-            <li>showing how the software works with real, openly published research data;</li>
-          )}
+          {site.researchData && <li>{site.researchData.lawfulBasis};</li>}
           <li>answering emails.</li>
         </ul>
       </Section>
 
       <Section title="Who processes it for this site">
         <ul className="list-disc space-y-1 pl-6">
-          {SITE.processors.map(({ name, role }) => (
+          {site.processors.map(({ name, role }) => (
             <li key={name}>
               <strong>{name}</strong> {role}.
             </li>
           ))}
         </ul>
         <p>
-          ORCID confirms who you are when you sign in, and {SITE.mailboxProvider} provides the
+          ORCID confirms who you are when you sign in, and {site.mailboxProvider} provides the
           mailbox for email. Each also uses data under its own privacy policy.
         </p>
-        <p>
-          Where data leaves the country, it's under those providers' published safeguards for
-          international transfers.
-        </p>
+        {site.internationalTransfers && <p>{site.internationalTransfers}</p>}
       </Section>
 
       <Section title="How long it's kept">
@@ -191,16 +182,16 @@ function Notice() {
             signs in.
           </li>
           <li>
-            Sessions: until you sign out. Otherwise they stop working after {SITE.sessionDays} days,
+            Sessions: until you sign out. Otherwise they stop working after {site.sessionDays} days,
             and are deleted the next time anyone signs in.
           </li>
           <li>
             API tokens: until you revoke them. Otherwise they stop working on the date you chose,
             and are deleted the first time anyone signs in more than 30 days after that.
           </li>
-          <li>Emails: {SITE.emailsKept}.</li>
-          <li>Backups: up to {SITE.backupDays} days.</li>
-          <li>Hosting logs: {SITE.logsKept}.</li>
+          <li>Emails: {site.emailsKept}.</li>
+          <li>Backups: up to {site.backupDays} days.</li>
+          <li>Hosting logs: {site.logsKept}.</li>
           <li>The audit trail: kept as part of the scientific record.</li>
         </ul>
       </Section>
@@ -211,7 +202,7 @@ function Notice() {
         </p>
         <p>
           You can also ask to see the personal data held about you, have it corrected or deleted, or
-          have its use limited while a question about it is settled. Email <Email />. You'll have an
+          have its use limited while a question about it is settled. Email {email}. You'll have an
           answer within a month.
         </p>
         <p>
@@ -223,28 +214,29 @@ function Notice() {
 
       <Section title="Complaints">
         <p>
-          If you're unhappy with how your personal data has been handled, email <Email />. Your
+          If you're unhappy with how your personal data has been handled, email {email}. Your
           complaint will be acknowledged within 30 days, looked into, and you'll be told the
           outcome.
         </p>
         <p>
-          You can also complain to {SITE.regulator.name}, {SITE.regulator.description}, at{' '}
-          <ExternalLink href={SITE.regulator.url}>{SITE.regulator.url}</ExternalLink>.
+          You can also complain to {site.regulator.name}, {site.regulator.description}, at{' '}
+          <ExternalLink href={site.regulator.url}>{site.regulator.url}</ExternalLink>.
         </p>
       </Section>
 
       <Section title="Changes to this notice">
-        <p>Changes will be shown here, with the date. Last updated: {SITE.privacyUpdated}.</p>
+        <p>Changes will be shown here, with the date. Last updated: {site.privacyUpdated}.</p>
       </Section>
     </>
   )
 }
 
 export default function PrivacyPage() {
+  const site = siteDetails()
   return (
     <>
       <PageTitle>Privacy notice</PageTitle>
-      {siteDetailsApply() ? <Notice /> : <NoNotice />}
+      {site ? <Notice site={site} /> : <NoNotice />}
     </>
   )
 }

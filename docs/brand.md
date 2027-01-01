@@ -10,6 +10,15 @@ faint, and the bottom-right well is gold.
 | `frontend/public/brand/protolims-mark.svg` | Light backgrounds |
 | `frontend/public/brand/protolims-mark-dark.svg` | Dark backgrounds |
 | `frontend/public/favicon.svg` | Browser tab; switches colours in dark mode |
+| `frontend/public/brand/link-preview.png` | The picture shown with a shared link |
+
+The link preview picture (1200 × 630) is about the software, not one site. It
+has a Snow background with a 14 px Cobalt band along the bottom; the mark
+(`protolims-mark.svg`) at 184 px, 96 px from the left, with the wordmark beside
+it (capitals about 100 px high); and below, in IBM Plex Sans 400 at 40 px,
+`#4A5468`, "A prototype open-source LIMS for multi-omics research". It was made
+as a temporary web page using the fonts in `frontend/node_modules`, and saved as
+a 1200 × 630 screenshot from Chromium once the fonts had loaded.
 
 Below 32 px, use `favicon.svg`. Its wells are slightly larger, so they stay
 separate at 16 px.

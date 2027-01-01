@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import protolims from './sites/protolims.org'
+import { buildWith } from './test/sites'
 import { TestProviders } from './test/TestProviders'
 
 // Answers as the API would with nobody signed in and nothing recorded yet.
@@ -22,6 +24,7 @@ function stubEmptyApi(publicRead = true, siteAdmin = false) {
 
 beforeEach(() => {
   stubEmptyApi()
+  buildWith(protolims)
 })
 
 function renderApp(route = '/') {

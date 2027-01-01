@@ -139,7 +139,7 @@ export default function EditSubjectPage() {
   if (query.data === null) {
     return (
       <>
-        <PageTitle>Subject not found</PageTitle>
+        <PageTitle notFound>Subject not found</PageTitle>
         <p className="mt-3 text-muted">There is no subject at this address.</p>
       </>
     )
