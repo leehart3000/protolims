@@ -128,6 +128,7 @@ describe('the privacy notice', () => {
     'Sessions: until you sign out. Otherwise they stop working after 14 days, and are deleted the next time anyone signs in.',
     'API tokens: until you revoke them. Otherwise they stop working on the date you chose, and are deleted the first time anyone signs in more than 30 days after that.',
     'Emails: up to a year after the matter is settled.',
+    'Backups: up to 37 days.',
     'You can object at any time to how your personal data is used here.',
     "You can also ask to see the personal data held about you, have it corrected or deleted, or have its use limited while a question about it is settled. Email privacy@protolims.org. You'll have an answer within a month.",
     'your name stays attached to the changes you made',

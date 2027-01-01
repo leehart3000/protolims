@@ -37,8 +37,10 @@ export const SITE = {
     'Cloudflare also keeps some records of traffic for its own purposes, such as protecting its network, under its own privacy policy.',
   // How long someone stays signed in. It must match the API's PROTOLIMS_SESSION_DAYS.
   sessionDays: 14,
-  // How long backups and the hosts' own logs are kept.
-  backupDays: 30,
+  // How long backups can last: the bucket deletes them after 30 days, then keeps deleted files for
+  // another 7 in case of mistakes (its "soft delete").
+  backupDays: 37,
+  // How long the hosts' own logs are kept.
   logsKept: "for the providers' standard periods; Google Cloud keeps its logs for 30 days",
   // Where to complain about how personal data is handled.
   regulator: {

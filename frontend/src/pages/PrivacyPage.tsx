@@ -199,7 +199,7 @@ function Notice() {
             and are deleted the first time anyone signs in more than 30 days after that.
           </li>
           <li>Emails: {SITE.emailsKept}.</li>
-          <li>Backups: {SITE.backupDays} days.</li>
+          <li>Backups: up to {SITE.backupDays} days.</li>
           <li>Hosting logs: {SITE.logsKept}.</li>
           <li>The audit trail: kept as part of the scientific record.</li>
         </ul>
